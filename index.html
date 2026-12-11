@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<title>好友幸运大抽奖</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { -webkit-text-size-adjust: 100%; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    min-height: 100vh;
+    min-height: 100dvh;
+    background: linear-gradient(160deg, #ff5e62 0%, #ff2d55 45%, #c81e3a 100%);
+    display: flex; flex-direction: column; align-items: center;
+    padding: calc(24px + env(safe-area-inset-top)) 18px calc(40px + env(safe-area-inset-bottom));
+    color: #fff;
+    overflow-x: hidden;
+    -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+  }
+  .badge {
+    font-size: 12px; letter-spacing: 1px;
+    background: rgba(255,255,255,.16); border: 1px dashed rgba(255,255,255,.35);
+    padding: 5px 12px; border-radius: 999px; margin-bottom: 14px;
+  }
+  h1 { font-size: 26px; font-weight: 800; text-shadow: 0 2px 6px rgba(0,0,0,.25); }
+  .sub { margin-top: 6px; font-size: 14px; opacity: .9; }
+
+  .grid {
+    margin-top: 26px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    width: min(340px, 92vw);
+  }
+  .cell {
+    aspect-ratio: 1 / 1;
+    border-radius: 16px;
+    background: #fff;
+    color: #c0392b;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 4px;
+    font-size: 14px; font-weight: 700;
+    box-shadow: 0 4px 10px rgba(0,0,0,.15);
+    transition: transform .08s, box-shadow .08s, background .08s;
+    text-align: center; padding: 6px;
+  }
+  .cell .emo { font-size: 22px; }
+  .cell.active {
+    background: #ffd166;
+    color: #7a0f22;
+    transform: scale(.95);
+    box-shadow: 0 0 0 3px #fff, 0 6px 16px rgba(0,0,0,.3);
+  }
+  .cell.landed {
+    background: #ff4757;
+    color: #fff;
+    box-shadow: 0 0 0 3px #fff, 0 8px 20px rgba(0,0,0,.35);
+    animation: settle .38s ease;
+  }
+  @keyframes settle {
+    0% { transform: scale(.95); }
+    100% { transform: scale(1); }
+  }
+
+  .center {
+    background: #7a0f22;
+    color: #ffd166;
+    border: none;
+    cursor: pointer;
+    font-size: 18px; font-weight: 800;
+    letter-spacing: 2px;
+  }
+  .center:disabled { opacity: .7; cursor: not-allowed; }
+  .center:active { transform: scale(.94); }
+  .m-btn:active { transform: scale(.97); }
+
+  .result {
+    margin-top: 26px;
+    width: min(340px, 92vw);
+    background: rgba(255,255,255,.14);
+    border: 1px solid rgba(255,255,255,.25);
+    border-radius: 18px;
+    padding: 22px 18px;
+    text-align: center;
+    min-height: 110px;
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .result .big { font-size: 24px; font-weight: 800; margin-bottom: 10px; letter-spacing: 1px; }
+  .result .small { font-size: 14px; opacity: .92; line-height: 1.7; }
+  .result.show .big { animation: settle .3s ease; }
+
+  .footer { margin-top: 18px; font-size: 12px; opacity: .75; text-align: center; line-height: 1.6; }
+
+  /* 中奖弹窗 */
+  .modal {
+    position: fixed; inset: 0; z-index: 10;
+    background: rgba(20,0,5,.62);
+    display: none; align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .modal.show { display: flex; }
+  .modal-card {
+    width: min(320px, 86vw);
+    background: #fff; color: #c0392b;
+    border-radius: 22px; padding: 30px 22px 22px;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(0,0,0,.35);
+    animation: settle .3s ease;
+  }
+  .modal-card .m-emo { font-size: 40px; line-height: 1; }
+  .modal-card .m-title { font-size: 19px; font-weight: 800; margin: 12px 0 12px; }
+  .modal-card .m-text { font-size: 15px; line-height: 1.75; color: #555; }
+  .modal-card .m-btn {
+    margin-top: 22px; width: 100%; padding: 12px;
+    border: none; border-radius: 999px;
+    background: #ff2d55; color: #fff;
+    font-size: 15px; font-weight: 700; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+  <div class="badge">姐姐专属😗🎉🎉</div>
+  <h1>🎉 好友幸运大抽奖 🎉</h1>
+  <div class="sub">手气爆棚的你，快来试试今天的欧气！</div>
+
+  <div class="grid" id="grid">
+    <div class="cell"><span class="emo">📱</span><span>iPhone 18</span></div>
+    <div class="cell"><span class="emo">🧧</span><span>500元红包</span></div>
+    <div class="cell"><span class="emo">😅</span><span>谢谢参与</span></div>
+    <div class="cell"><span class="emo">🎁</span><span>豪华大礼</span></div>
+    <button class="cell center" id="btn">开始<br>抽奖</button>
+    <div class="cell"><span class="emo">🍜</span><span>免单一顿</span></div>
+    <div class="cell"><span class="emo">💨</span><span>手气平平</span></div>
+    <div class="cell"><span class="emo">🙃</span><span>下次再来</span></div>
+    <div class="cell"><span class="emo">💪</span><span>再接再厉</span></div>
+  </div>
+
+  <div class="result" id="result">
+    <div class="big" id="rBig">准备好了吗？</div>
+    <div class="small" id="rSmall">点击中间的「开始抽奖」，看看你的运气如何～</div>
+  </div>
+
+  <div class="footer">本页面是我给姐姐的专属定制的抽奖页面<br>抽中啥，就看姐姐的运气啦！</div>
+
+  <!-- 中奖弹窗 -->
+  <div class="modal" id="modal">
+    <div class="modal-card">
+      <div class="m-emo" id="mEmo">🎁</div>
+      <div class="m-title" id="mTitle">恭喜中奖</div>
+      <div class="m-text" id="mText"></div>
+      <button class="m-btn" id="mBtn">知道啦</button>
+    </div>
+  </div>
+
+<script>
+  // 8 个外圈格子（不含中间的按钮）
+  const cells = Array.from(document.querySelectorAll('.cell')).filter(el => !el.classList.contains('center'));
+  // 顺时针跑圈顺序（索引对应 cells 数组）：左上→中上→右上→中右→右下→中下→左下→中左
+  const ring = [0, 1, 2, 4, 7, 6, 5, 3];
+
+  const btn       = document.getElementById('btn');
+  const rBig      = document.getElementById('rBig');
+  const rSmall    = document.getElementById('rSmall');
+  const resultBox = document.getElementById('result');
+
+  const modal = document.getElementById('modal');
+  const mEmo  = document.getElementById('mEmo');
+  const mTitle= document.getElementById('mTitle');
+  const mText = document.getElementById('mText');
+  const mBtn  = document.getElementById('mBtn');
+
+  // 常规结果：只有这 4 个格子能中，各占 25%
+  const outcomes = [
+    { idx: 2, big: '😅 谢谢参与', lines: [
+      '差一点点就中大奖了，你的运气正在赶来的路上～',
+      '奖池刚被前面的朋友掏空，建议下次早点来！'
+    ]},
+    { idx: 5, big: '💨 手气平平', lines: [
+      '今天的手气不温不火，明天再来试试？',
+      '平平淡淡才是真，欧气明天到账。'
+    ]},
+    { idx: 6, big: '🙃 下次再来', lines: [
+      '这次没中，但你已经很努力了（努力也没用）',
+      '别灰心，下一把……大概率还是这样。'
+    ]},
+    { idx: 7, big: '💪 再接再厉', lines: [
+      '欧气暂时离家出走，喝口水，咱们下次一定！',
+      '坚持就是胜利，下一个中奖的就是你（并不）。'
+    ]}
+  ];
+
+  // 抽中「下次再来」后，下一次必然落到「豪华大礼」（假奖励，逗人玩的）
+  const TRAP_IDX = 3;
+  const trapLines = [
+    '姐姐，别激动～这大奖是假的，逗你玩呢 😏',
+    '姐姐，运气这么好呀？可惜这个页面没有奖品哦～',
+    '姐姐，你抽中的是"空气豪华版"，只在梦里能兑奖 🎁',
+    '姐姐，奖励你喊我一声哥哥😅'
+  ];
+
+  let running  = false;
+  let hit      = null;    // 本次抽中的结果
+  let isTrap   = false;   // 本次是否是"假大奖"
+  let trapNext = false;   // 下一次是否触发假大奖
+
+  function resetHighlight() {
+    cells.forEach(c => c.classList.remove('active', 'landed'));
+  }
+
+  btn.addEventListener('click', () => {
+    if (running) return;
+    running = true;
+    btn.disabled = true;
+    resetHighlight();
+    resultBox.classList.remove('show');
+    rBig.textContent = '🍀 抽奖中…';
+    rSmall.textContent = '好运正在疯狂加载，请勿离开～';
+
+    // 定落点：上一次抽中「下次再来」，这一次就必出豪华大礼
+    if (trapNext) {
+      hit = { idx: TRAP_IDX, big: '🎁 豪华大礼', lines: ['（友情提示：这个大奖是假的，别当真～）'] };
+      isTrap = true;
+      trapNext = false;
+    } else {
+      hit = outcomes[Math.floor(Math.random() * outcomes.length)];
+      isTrap = false;
+      trapNext = (hit.idx === 6);
+    }
+
+    const land = ring.indexOf(hit.idx);
+
+    // 转 4 圈后停在落点上
+    const totalSteps = cells.length * 4 + land;
+    let step = 0;
+    let speed = 80;
+
+    function tick() {
+      cells.forEach(c => c.classList.remove('active'));
+      cells[ring[step % cells.length]].classList.add('active');
+
+      if (step < totalSteps) {
+        // 进入最后 8 格开始减速，越到后面越慢
+        if (totalSteps - step <= cells.length) speed += 26;
+        step++;
+        setTimeout(tick, speed);
+      } else {
+        // 已经停在目标格上，先稳住一下让眼睛看清落点，再亮结果
+        setTimeout(finish, 420);
+      }
+    }
+    tick();
+  });
+
+  function finish() {
+    running = false;
+    btn.disabled = false;
+
+    // 定格在被抽中的格子上
+    cells.forEach(c => c.classList.remove('active', 'landed'));
+    cells[hit.idx].classList.add('landed');
+
+    // 显示结果，文案与落点格子一致
+    rBig.textContent = hit.big;
+    rSmall.textContent = hit.lines[Math.floor(Math.random() * hit.lines.length)];
+    resultBox.classList.add('show');
+
+    // 假大奖：弹窗叫一声哥哥
+    if (isTrap) {
+      mEmo.textContent = '🎁';
+      mTitle.textContent = '恭喜中奖！（并没有）';
+      mText.textContent = trapLines[Math.floor(Math.random() * trapLines.length)];
+      setTimeout(() => modal.classList.add('show'), 260);
+    } else {
+      resultBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }
+
+  mBtn.addEventListener('click', () => {
+    modal.classList.remove('show');
+  });
+</script>
+</body>
+</html>
